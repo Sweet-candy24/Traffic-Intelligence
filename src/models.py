@@ -38,6 +38,35 @@ class CongestionLevel(str, Enum):
     UNKNOWN = "UNKNOWN"
 
 
+class AlertSeverity(str, Enum):
+    INFO = "INFO"
+    WARNING = "WARNING"
+    CRITICAL = "CRITICAL"
+
+
+class AlertStatus(str, Enum):
+    ACTIVE = "ACTIVE"
+    RESOLVED = "RESOLVED"
+
+
+class AlertType(str, Enum):
+    CONGESTION = "CONGESTION"
+    SUDDEN_SLOWDOWN = "SUDDEN_SLOWDOWN"
+    STOPPED_VEHICLE = "STOPPED_VEHICLE"
+
+
+class TrafficAlert(BaseModel):
+    alert_id: str
+    alert_type: AlertType
+    severity: AlertSeverity
+    title: str
+    description: str
+    zone_id: Optional[str] = None
+    vehicle_id: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    status: AlertStatus = AlertStatus.ACTIVE
+
+
 class TelemetryEvent(BaseModel):
     """Normalised vehicle telemetry event supporting both message formats.
 
@@ -123,6 +152,56 @@ class ZoneMetrics(BaseModel):
     density: float = 0.0
     congestion_index: float = 0.0
     congestion_level: CongestionLevel = CongestionLevel.UNKNOWN
+
+
+class CongestionForecast(BaseModel):
+    """A trend-based estimate for a future horizon, not a measured metric."""
+
+    horizon_minutes: int
+    predicted_congestion_index: Optional[float] = None
+    congestion_level: CongestionLevel = CongestionLevel.UNKNOWN
+    confidence: float = Field(ge=0.0, le=1.0)
+    confidence_type: str = "heuristic_support_score"
+    available: bool
+    reason: Optional[str] = None
+
+
+class ZonePrediction(BaseModel):
+    """Measured current zone metrics paired with future estimates."""
+
+    zone_id: str
+    current_metrics: ZoneMetrics
+    forecasts: List[CongestionForecast] = Field(default_factory=list)
+
+
+class PredictionEnvelope(BaseModel):
+    """Prediction event envelope kept distinct from measured metrics."""
+
+    event_type: str = "traffic.predictions"
+    schema_version: str = "1.0"
+    generated_at: datetime
+    method: str = "smoothed_robust_trend"
+    is_ml_trained: bool = False
+    zones: List[ZonePrediction] = Field(default_factory=list)
+
+
+class PredictionHorizonEvaluation(BaseModel):
+    """Observed forecast error for one horizon, when enough matches exist."""
+
+    horizon_minutes: int
+    mae: Optional[float] = Field(default=None, ge=0.0)
+    sample_count: int = Field(ge=0)
+    minimum_samples_required: int = Field(ge=1)
+    available: bool
+    reason: Optional[str] = None
+
+
+class PredictionEvaluation(BaseModel):
+    """Aggregated forecast-versus-measurement evaluation by horizon."""
+
+    generated_at: datetime
+    minimum_samples_required: int
+    horizons: List[PredictionHorizonEvaluation] = Field(default_factory=list)
 
 
 class SummaryMetrics(BaseModel):

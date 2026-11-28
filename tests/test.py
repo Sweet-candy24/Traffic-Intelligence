@@ -585,6 +585,19 @@ class TestAPI:
         assert resp.status_code == 200
         assert "kafka_healthy" in resp.json()
 
+    def test_metrics_cors_preflight(self):
+        client, _ = self._client_and_pipeline()
+        resp = client.options(
+            "/api/v1/metrics/summary",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+        assert resp.status_code == 200
+        assert resp.headers["access-control-allow-origin"] == "http://localhost:5173"
+
     def test_ready_when_consumer_disabled(self):
         client, _ = self._client_and_pipeline()
         resp = client.get("/ready")

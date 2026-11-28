@@ -7,12 +7,13 @@ import queue
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from ..config import Settings, get_settings
 from ..logging_config import get_logger
-from ..models import CongestionLevel
+from ..models import AlertSeverity, AlertStatus, CongestionLevel
 from ..pipeline import Pipeline
 
 logger = get_logger(__name__)
@@ -65,6 +66,12 @@ def create_app(pipeline: Optional[Pipeline] = None, settings: Optional[Settings]
         docs_url=None,
         redoc_url=None,
         openapi_url=OPENAPI_URL,
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:5173"],
+        allow_methods=["GET", "OPTIONS"],
+        allow_headers=["Content-Type", "Authorization"],
     )
     app.state.pipeline = pipeline
     app.state.settings = settings
@@ -175,6 +182,25 @@ def create_app(pipeline: Optional[Pipeline] = None, settings: Optional[Settings]
             ],
         }
 
+    # --- predictions -----------------------------------------------------
+    @app.get("/api/v1/predictions", tags=["predictions"])
+    def predictions() -> Dict[str, Any]:
+        envelope = app.state.pipeline.build_prediction_envelope()
+        return envelope.model_dump(mode="json")
+
+    @app.get("/api/v1/predictions/evaluation", tags=["predictions"])
+    def prediction_evaluation() -> Dict[str, Any]:
+        evaluation = app.state.pipeline.prediction_evaluator.snapshot()
+        return evaluation.model_dump(mode="json")
+
+    @app.get("/api/v1/predictions/{zone_id}", tags=["predictions"])
+    def zone_prediction(zone_id: str) -> Dict[str, Any]:
+        envelope = app.state.pipeline.build_prediction_envelope()
+        for prediction in envelope.zones:
+            if prediction.zone_id == zone_id:
+                return prediction.model_dump(mode="json")
+        raise HTTPException(status_code=404, detail=f"Zone not found: {zone_id}")
+
     # --- vehicles --------------------------------------------------------
     @app.get("/api/v1/vehicles", tags=["vehicles"])
     def vehicles() -> List[Dict[str, Any]]:
@@ -188,6 +214,21 @@ def create_app(pipeline: Optional[Pipeline] = None, settings: Optional[Settings]
             raise HTTPException(status_code=404, detail=f"Vehicle not found: {vehicle_id}")
         return snap.model_dump(mode="json")
 
+    # --- alerts ----------------------------------------------------------
+    @app.get("/api/v1/alerts", tags=["alerts"])
+    def alerts(
+        status: Optional[AlertStatus] = None,
+        severity: Optional[AlertSeverity] = None,
+    ) -> List[Dict[str, Any]]:
+        return [
+            alert.model_dump(mode="json")
+            for alert in app.state.pipeline.alerts.list_alerts(status, severity)
+        ]
+
+    @app.get("/api/v1/alerts/counts", tags=["alerts"])
+    def alert_counts() -> Dict[str, Any]:
+        return app.state.pipeline.alerts.counts()
+
     # --- WebSocket -------------------------------------------------------
     @app.websocket("/ws/metrics")
     async def ws_metrics(websocket: WebSocket) -> None:
@@ -200,6 +241,11 @@ def create_app(pipeline: Optional[Pipeline] = None, settings: Optional[Settings]
             latest = app.state.pipeline.latest()
             if latest is not None:
                 await websocket.send_text(json.dumps(latest.model_dump(mode="json")))
+            latest_predictions = app.state.pipeline.latest_predictions()
+            if latest_predictions is not None:
+                await websocket.send_text(
+                    json.dumps(latest_predictions.model_dump(mode="json"))
+                )
             while True:
                 try:
                     event = await loop.run_in_executor(None, q.get, True, 1.0)

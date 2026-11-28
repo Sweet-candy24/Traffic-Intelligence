@@ -8,15 +8,18 @@ from __future__ import annotations
 import signal
 import threading
 from datetime import datetime, timezone
-from typing import Optional
+from typing import List, Optional
 
+from .alert_manager import AlertManager
 from .bus import EventBus
 from .config import Settings
 from .kafka_consumer import TelemetryConsumer
 from .kafka_producer import DeadLetterPublisher, ResultsPublisher
 from .logging_config import get_logger
 from .metrics_engine import MetricsEngine
-from .models import ResultsEnvelope, TelemetryEvent
+from .models import PredictionEnvelope, ResultsEnvelope, TelemetryEvent, ZoneMetrics
+from .prediction_evaluator import PredictionEvaluator
+from .prediction_engine import CongestionPredictor, PredictionEngine
 from .state_store import StateStore
 
 logger = get_logger(__name__)
@@ -33,6 +36,7 @@ class Pipeline:
         results_publisher: Optional[ResultsPublisher] = None,
         dlt_publisher: Optional[DeadLetterPublisher] = None,
         consumer: Optional[TelemetryConsumer] = None,
+        prediction_engine: Optional[CongestionPredictor] = None,
     ) -> None:
         self._settings = settings
         self.store = store or StateStore(stale_seconds=settings.vehicle_stale_seconds)
@@ -40,6 +44,9 @@ class Pipeline:
         self.results_publisher = results_publisher or ResultsPublisher(settings)
         self.dlt_publisher = dlt_publisher or DeadLetterPublisher(settings)
         self.engine = MetricsEngine(self.store, settings)
+        self.prediction_engine = prediction_engine or PredictionEngine(settings)
+        self.prediction_evaluator = PredictionEvaluator()
+        self.alerts = AlertManager(settings)
         self._consumer = consumer or TelemetryConsumer(
             settings,
             on_event=self.process_event,
@@ -49,15 +56,19 @@ class Pipeline:
         self._publisher_thread: Optional[threading.Thread] = None
         self._stop_event = threading.Event()
         self._latest: Optional[ResultsEnvelope] = None
+        self._latest_predictions: Optional[PredictionEnvelope] = None
         self._latest_lock = threading.RLock()
         self._processed_count = 0
         self._count_lock = threading.RLock()
 
     # --- event handling --------------------------------------------------
-    def process_event(self, event: TelemetryEvent) -> None:
+    def process_event(
+        self, event: TelemetryEvent, now: Optional[datetime] = None
+    ) -> None:
         """Apply a validated telemetry event to the state store."""
-        updated = self.store.update(event)
+        updated = self.store.update(event, now)
         if updated:
+            self.alerts.observe_telemetry(event, now)
             with self._count_lock:
                 self._processed_count += 1
 
@@ -82,6 +93,14 @@ class Pipeline:
         summary = self.engine.compute_summary(now)
         zones = self.engine.compute_zones(now)
         envelope = ResultsEnvelope(generated_at=now, summary=summary, zones=zones)
+        changed_alerts = self.alerts.evaluate(zones, self.store.snapshot(now), now)
+        for alert in changed_alerts:
+            self.bus.publish(
+                {
+                    "event_type": "traffic.alert",
+                    "alert": alert.model_dump(mode="json"),
+                }
+            )
         with self._latest_lock:
             self._latest = envelope
         return envelope
@@ -89,6 +108,26 @@ class Pipeline:
     def latest(self) -> Optional[ResultsEnvelope]:
         with self._latest_lock:
             return self._latest
+
+    def build_prediction_envelope(
+        self,
+        now: Optional[datetime] = None,
+        *,
+        zones: Optional[List[ZoneMetrics]] = None,
+        observe: bool = False,
+    ) -> PredictionEnvelope:
+        now = now or datetime.now(timezone.utc)
+        current_zones = zones if zones is not None else self.engine.compute_zones(now)
+        if observe:
+            self.prediction_engine.observe(current_zones, now)
+        envelope = self.prediction_engine.predict(current_zones, now)
+        with self._latest_lock:
+            self._latest_predictions = envelope
+        return envelope
+
+    def latest_predictions(self) -> Optional[PredictionEnvelope]:
+        with self._latest_lock:
+            return self._latest_predictions
 
     def processed_count(self) -> int:
         with self._count_lock:
@@ -101,9 +140,17 @@ class Pipeline:
             try:
                 self.store.expire_stale()
                 envelope = self.build_envelope()
+                self.prediction_evaluator.observe(
+                    envelope.zones, envelope.generated_at
+                )
+                predictions = self.build_prediction_envelope(
+                    envelope.generated_at, zones=envelope.zones, observe=True
+                )
+                self.prediction_evaluator.record_forecasts(predictions)
                 # Publishing failures are non-fatal.
                 self.results_publisher.publish(envelope.summary, envelope.zones)
                 self.bus.publish(envelope.model_dump(mode="json"))
+                self.bus.publish(predictions.model_dump(mode="json"))
             except Exception as exc:  # pragma: no cover - defensive
                 logger.error(
                     "publish loop error (non-fatal)",

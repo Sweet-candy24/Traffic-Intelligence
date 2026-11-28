@@ -3,28 +3,28 @@
         "env_name": "KAFKA_BOOTSTRAP_SERVERS",
         "variable_type": "String",
         "mandatory": true,
-        "default_value": "20.219.168.118:9093",
+        "default_value": "<CONDENSE_BOOTSTRAP_SERVERS>",
         "about_variable": "Kafka broker address"
     },
     {
         "env_name": "KAFKA_TELEMETRY_TOPIC",
         "variable_type": "String",
         "mandatory": true,
-        "default_value": "frost-byte_vehicle-telemetry",
+        "default_value": "<KAFKA_TELEMETRY_TOPIC>",
         "about_variable": "Input telemetry topic"
     },
     {
         "env_name": "KAFKA_RESULTS_TOPIC",
         "variable_type": "String",
         "mandatory": true,
-        "default_value": "frost-byte_traffic-results",
+        "default_value": "<KAFKA_RESULTS_TOPIC>",
         "about_variable": "Output results topic"
     },
     {
         "env_name": "KAFKA_DLT_TOPIC",
         "variable_type": "String",
         "mandatory": true,
-        "default_value": "frost-byte_traffic-results-dlt",
+        "default_value": "<KAFKA_DLT_TOPIC>",
         "about_variable": "Dead letter topic name"
     },
     {
@@ -45,7 +45,7 @@
         "env_name": "KAFKA_SASL_USERNAME",
         "variable_type": "String",
         "mandatory": true,
-        "default_value": "frost-byte",
+        "default_value": "<CONDENSE_SASL_USERNAME>",
         "about_variable": "Kafka SASL username"
     },
     {
@@ -58,7 +58,7 @@
         "env_name": "KAFKA_CONSUMER_GROUP_ID",
         "variable_type": "String",
         "mandatory": true,
-        "default_value": "frost-byte_traffic-intelligence",
+        "default_value": "<KAFKA_CONSUMER_GROUP_ID>",
         "about_variable": "Kafka consumer group ID"
     },
     {
@@ -123,6 +123,34 @@
         "mandatory": true,
         "default_value": "0.9",
         "about_variable": "Gridlock congestion cutoff"
+    },
+    {
+        "env_name": "STOPPED_VEHICLE_DURATION_SECONDS",
+        "variable_type": "Integer",
+        "mandatory": false,
+        "default_value": "60",
+        "about_variable": "Duration a vehicle must remain stopped before alerting"
+    },
+    {
+        "env_name": "ALERT_COOLDOWN_SECONDS",
+        "variable_type": "Integer",
+        "mandatory": false,
+        "default_value": "300",
+        "about_variable": "Cooldown before the same alert condition can recur"
+    },
+    {
+        "env_name": "SUDDEN_SLOWDOWN_PERCENT",
+        "variable_type": "Float",
+        "mandatory": false,
+        "default_value": "30",
+        "about_variable": "Relative speed drop used for slowdown detection"
+    },
+    {
+        "env_name": "SUDDEN_SLOWDOWN_MIN_DROP_KMH",
+        "variable_type": "Float",
+        "mandatory": false,
+        "default_value": "5",
+        "about_variable": "Minimum absolute speed drop used for slowdown detection"
     },
     {
         "env_name": "HTTP_SERVER_HOST",

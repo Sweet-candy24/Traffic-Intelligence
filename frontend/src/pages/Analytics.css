@@ -1,0 +1,291 @@
+.analytics-page {
+  display: grid;
+  gap: 20px;
+  padding-bottom: 20px;
+}
+
+.analytics-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding-top: 26px;
+}
+
+.analytics-intro h2 {
+  margin: 0 0 6px;
+  color: #f1f5f9;
+  font-size: 19px;
+}
+
+.analytics-intro p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.analytics-snapshot-label {
+  flex-shrink: 0;
+  padding: 9px 12px;
+  border: 1px solid #164e63;
+  border-radius: 7px;
+  background: #10283c;
+  color: #7dd3fc;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.analytics-error,
+.analytics-inline-error {
+  margin: 0;
+  border: 1px solid #7f1d1d;
+  border-radius: 8px;
+  background: #2a151b;
+  color: #fca5a5;
+  font-size: 12px;
+}
+
+.analytics-error {
+  padding: 11px 14px;
+}
+
+.analytics-inline-error {
+  padding: 9px 11px;
+  margin-bottom: 12px;
+}
+
+.analytics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.analytics-kpi {
+  min-width: 0;
+  min-height: 126px;
+  padding: 19px;
+  border: 1px solid #233247;
+  border-radius: 12px;
+  background: #101b2b;
+}
+
+.analytics-kpi p {
+  margin: 0;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.analytics-kpi strong {
+  display: block;
+  margin: 14px 0 6px;
+  color: #f8fafc;
+  font-size: 27px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.analytics-kpi span {
+  color: #64748b;
+  font-size: 10px;
+}
+
+.analytics-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.analytics-panel {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #233247;
+  border-radius: 12px;
+  background: #101b2b;
+}
+
+.analytics-panel--wide {
+  grid-column: span 2;
+}
+
+.analytics-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.analytics-panel-heading h3 {
+  margin: 0 0 6px;
+  color: #f1f5f9;
+  font-size: 14px;
+}
+
+.analytics-panel-heading p {
+  margin: 0;
+  color: #64748b;
+  font-size: 11px;
+}
+
+.analytics-panel-total {
+  flex-shrink: 0;
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.analytics-chart {
+  width: 100%;
+  min-width: 0;
+}
+
+.analytics-chart--donut {
+  height: 260px;
+}
+
+.analytics-chart--bar {
+  height: 285px;
+}
+
+.analytics-chart .recharts-legend-item-text {
+  color: #cbd5e1 !important;
+  font-size: 11px;
+}
+
+.analytics-state {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  border: 1px dashed #334155;
+  border-radius: 8px;
+  color: #64748b;
+  font-size: 12px;
+  text-align: center;
+}
+
+.congestion-list {
+  display: grid;
+  gap: 12px;
+}
+
+.congestion-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(100px, 2fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid #233247;
+  border-radius: 8px;
+  background: #0c1625;
+}
+
+.congestion-row-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.congestion-row-heading > strong {
+  overflow-wrap: anywhere;
+  color: #e2e8f0;
+  font-size: 11px;
+}
+
+.analytics-congestion-badge {
+  flex-shrink: 0;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #1e293b;
+  color: #cbd5e1;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.analytics-congestion-badge--free-flow,
+.congestion-meter-fill--free-flow {
+  background: #22c55e;
+  color: #4ade80;
+}
+
+.analytics-congestion-badge--moderate,
+.congestion-meter-fill--moderate {
+  background: #eab308;
+  color: #facc15;
+}
+
+.analytics-congestion-badge--heavy,
+.analytics-congestion-badge--gridlock,
+.congestion-meter-fill--heavy,
+.congestion-meter-fill--gridlock {
+  background: #ef4444;
+  color: #f87171;
+}
+
+.congestion-meter {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #1e293b;
+}
+
+.congestion-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 250ms ease;
+}
+
+.congestion-index {
+  min-width: 86px;
+  color: #94a3b8;
+  font-size: 10px;
+  text-align: right;
+}
+
+@media (max-width: 1100px) {
+  .analytics-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .analytics-intro {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .analytics-snapshot-label {
+    white-space: normal;
+  }
+
+  .analytics-chart-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .analytics-panel--wide {
+    grid-column: auto;
+  }
+
+  .congestion-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  .congestion-meter {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .congestion-index {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .congestion-row-heading {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}

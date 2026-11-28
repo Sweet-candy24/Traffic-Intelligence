@@ -86,6 +86,12 @@ class Settings:
     log_level: str
     consumer_enabled: bool
 
+    # --- Alert detection ---
+    stopped_vehicle_duration_seconds: int = 60
+    alert_cooldown_seconds: int = 300
+    sudden_slowdown_percent: float = 30.0
+    sudden_slowdown_min_drop_kmh: float = 5.0
+
     @classmethod
     def from_env(cls) -> "Settings":
         return cls(
@@ -114,6 +120,14 @@ class Settings:
             congestion_moderate_threshold=_get_float("CONGESTION_MODERATE_THRESHOLD", 0.33),
             congestion_heavy_threshold=_get_float("CONGESTION_HEAVY_THRESHOLD", 0.66),
             congestion_gridlock_threshold=_get_float("CONGESTION_GRIDLOCK_THRESHOLD", 0.9),
+            stopped_vehicle_duration_seconds=_get_int(
+                "STOPPED_VEHICLE_DURATION_SECONDS", 60
+            ),
+            alert_cooldown_seconds=_get_int("ALERT_COOLDOWN_SECONDS", 300),
+            sudden_slowdown_percent=_get_float("SUDDEN_SLOWDOWN_PERCENT", 30.0),
+            sudden_slowdown_min_drop_kmh=_get_float(
+                "SUDDEN_SLOWDOWN_MIN_DROP_KMH", 5.0
+            ),
             http_server_host=_get("HTTP_SERVER_HOST", "0.0.0.0"),
             http_server_port=_get_int("HTTP_SERVER_PORT", 8000),
             log_level=_get("LOG_LEVEL", "INFO"),
