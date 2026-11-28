@@ -1,0 +1,155 @@
+[
+    {
+        "env_name": "KAFKA_BOOTSTRAP_SERVERS",
+        "variable_type": "String",
+        "mandatory": true,
+        "default_value": "20.219.168.118:9093",
+        "about_variable": "Kafka broker address"
+    },
+    {
+        "env_name": "KAFKA_TELEMETRY_TOPIC",
+        "variable_type": "String",
+        "mandatory": true,
+        "default_value": "frost-byte_vehicle-telemetry",
+        "about_variable": "Input telemetry topic"
+    },
+    {
+        "env_name": "KAFKA_RESULTS_TOPIC",
+        "variable_type": "String",
+        "mandatory": true,
+        "default_value": "frost-byte_traffic-results",
+        "about_variable": "Output results topic"
+    },
+    {
+        "env_name": "KAFKA_DLT_TOPIC",
+        "variable_type": "String",
+        "mandatory": true,
+        "default_value": "frost-byte_traffic-results-dlt",
+        "about_variable": "Dead letter topic name"
+    },
+    {
+        "env_name": "KAFKA_SECURITY_PROTOCOL",
+        "variable_type": "String",
+        "mandatory": true,
+        "default_value": "SASL_PLAINTEXT",
+        "about_variable": "Kafka security protocol"
+    },
+    {
+        "env_name": "KAFKA_SASL_MECHANISM",
+        "variable_type": "String",
+        "mandatory": true,
+        "default_value": "SCRAM-SHA-512",
+        "about_variable": "Kafka SASL mechanism"
+    },
+    {
+        "env_name": "KAFKA_SASL_USERNAME",
+        "variable_type": "String",
+        "mandatory": true,
+        "default_value": "frost-byte",
+        "about_variable": "Kafka SASL username"
+    },
+    {
+        "env_name": "KAFKA_SASL_PASSWORD",
+        "variable_type": "Password",
+        "mandatory": true,
+        "about_variable": "Kafka SASL password"
+    },
+    {
+        "env_name": "KAFKA_CONSUMER_GROUP_ID",
+        "variable_type": "String",
+        "mandatory": true,
+        "default_value": "frost-byte_traffic-intelligence",
+        "about_variable": "Kafka consumer group ID"
+    },
+    {
+        "env_name": "KAFKA_AUTO_OFFSET_RESET",
+        "variable_type": "String",
+        "mandatory": true,
+        "default_value": "earliest",
+        "about_variable": "Offset reset policy"
+    },
+    {
+        "env_name": "KAFKA_RESULTS_PUBLISH_INTERVAL_SECONDS",
+        "variable_type": "Float",
+        "mandatory": true,
+        "default_value": "2",
+        "about_variable": "Results publish interval"
+    },
+    {
+        "env_name": "ROLLING_WINDOW_SECONDS",
+        "variable_type": "Integer",
+        "mandatory": true,
+        "default_value": "300",
+        "about_variable": "Rolling metrics window"
+    },
+    {
+        "env_name": "VEHICLE_STALE_SECONDS",
+        "variable_type": "Integer",
+        "mandatory": true,
+        "default_value": "300",
+        "about_variable": "Stale vehicle expiry time"
+    },
+    {
+        "env_name": "STOPPED_SPEED_THRESHOLD_KMH",
+        "variable_type": "Float",
+        "mandatory": true,
+        "default_value": "5",
+        "about_variable": "Stopped vehicle speed cutoff"
+    },
+    {
+        "env_name": "DENSITY_AREA_KM2",
+        "variable_type": "Float",
+        "mandatory": true,
+        "default_value": "1",
+        "about_variable": "Area used for density"
+    },
+    {
+        "env_name": "CONGESTION_MODERATE_THRESHOLD",
+        "variable_type": "Float",
+        "mandatory": true,
+        "default_value": "0.33",
+        "about_variable": "Moderate congestion cutoff"
+    },
+    {
+        "env_name": "CONGESTION_HEAVY_THRESHOLD",
+        "variable_type": "Float",
+        "mandatory": true,
+        "default_value": "0.66",
+        "about_variable": "Heavy congestion cutoff"
+    },
+    {
+        "env_name": "CONGESTION_GRIDLOCK_THRESHOLD",
+        "variable_type": "Float",
+        "mandatory": true,
+        "default_value": "0.9",
+        "about_variable": "Gridlock congestion cutoff"
+    },
+    {
+        "env_name": "HTTP_SERVER_HOST",
+        "variable_type": "String",
+        "mandatory": true,
+        "default_value": "0.0.0.0",
+        "about_variable": "HTTP bind address"
+    },
+    {
+        "env_name": "HTTP_SERVER_PORT",
+        "variable_type": "Integer",
+        "mandatory": true,
+        "default_value": "8000",
+        "about_variable": "HTTP server port"
+    },
+    {
+        "env_name": "LOG_LEVEL",
+        "variable_type": "String",
+        "mandatory": true,
+        "default_value": "INFO",
+        "about_variable": "Application log level"
+    },
+    {
+        "env_name": "CONSUMER_ENABLED",
+        "variable_type": "Boolean",
+        "mandatory": true,
+        "default_value": "true",
+        "about_variable": "Enable Kafka consumer"
+    }
+]
