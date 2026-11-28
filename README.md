@@ -44,6 +44,38 @@ flowchart LR
 
 The backend keeps vehicle state, alerts, prediction history, and forecast evaluation in memory. Restarting it clears those values. The metrics endpoints and Analytics page represent current snapshots; the service does not provide a historical analytics store.
 
+
+## Real-Time Data Pipeline
+
+TrafficIQ uses Condense Kafka for real-time vehicle telemetry ingestion and message distribution.
+
+```mermaid
+flowchart LR
+    A["Synthetic Vehicle Simulator"] --> B["Condense Kafka<br/>Input Topic"]
+    B --> C["Kafka Consumer"]
+    C --> D["Validation & Normalization"]
+    D --> E["Vehicle State & Metrics Engine"]
+    E --> F["Alerts & Predictions"]
+    E --> G["Kafka Producer"]
+    G --> H["Results Topic"]
+    E --> I["Event Bus"]
+    F --> I
+    I --> J["FastAPI<br/>REST & WebSocket"]
+    J --> K["React Dashboard"]
+```
+
+### Pipeline Stages
+
+1. **Ingestion:** Synthetic vehicles generate telemetry containing location, speed, vehicle type and timestamps, published to `frost-byte_vehicle-telemetry`.
+2. **Consumption:** The Python backend consumes, validates and normalizes incoming Kafka messages.
+3. **Processing:** Vehicle state and traffic metrics are updated, including speed, density and congestion levels.
+4. **Intelligence:** The system generates congestion alerts and 5, 10 and 15-minute trend-based predictions.
+5. **Routing:** Aggregated traffic metrics are published to `frost-byte_traffic-results`, while alerts and predictions are distributed through the backend event bus.
+6. **Visualization:** FastAPI delivers processed data to the React dashboard through REST APIs and WebSockets.
+
+**Note:** Vehicle data is synthetic, but Kafka ingestion, message processing, transformation and distribution use the actual running pipeline.
+
+
 ## Technology stack
 
 | Area | Technologies |
