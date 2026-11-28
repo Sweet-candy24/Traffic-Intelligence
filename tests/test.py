@@ -427,6 +427,9 @@ class TestDeadLetter:
             def close(self):
                 pass
 
+            def commit(self, offsets=None):
+                pass
+
         consumer = TelemetryConsumer(
             make_settings(),
             on_event=lambda e: None,
@@ -443,6 +446,120 @@ class TestDeadLetter:
 
         consumer._handle_message(Msg())
         assert len(dlt_calls) == 1
+
+    def test_successful_processing_commits_offset_and_metadata(self):
+        from kafka.structs import OffsetAndMetadata, TopicPartition
+
+        commits = []
+
+        class FakeConsumer:
+            def commit(self, offsets=None):
+                commits.append(offsets)
+
+        consumer = TelemetryConsumer(
+            make_settings(),
+            on_event=lambda event: None,
+            on_dead_letter=lambda *args: None,
+        )
+        consumer._consumer = FakeConsumer()
+
+        class Msg:
+            topic = "telemetry"
+            partition = 2
+            offset = 41
+            value = json.dumps(
+                {
+                    "vehicle_id": "A",
+                    "vehicle_type": "car",
+                    "latitude": 19.0,
+                    "longitude": 72.0,
+                    "speed_kmh": 20,
+                    "zone_id": "zone-a",
+                    "event_time": "2026-11-28T00:00:00Z",
+                }
+            ).encode("utf-8")
+
+        consumer._handle_message(Msg())
+
+        assert commits == [
+            {
+                TopicPartition("telemetry", 2): OffsetAndMetadata(42, "")
+            }
+        ]
+
+    def test_processing_failure_does_not_commit_offset(self):
+        commits = []
+
+        class FakeConsumer:
+            def commit(self, offsets=None):
+                commits.append(offsets)
+
+        def fail_processing(event):
+            raise RuntimeError("state update failed")
+
+        consumer = TelemetryConsumer(
+            make_settings(),
+            on_event=fail_processing,
+            on_dead_letter=lambda *args: None,
+        )
+        consumer._consumer = FakeConsumer()
+
+        class Msg:
+            topic = "telemetry"
+            partition = 0
+            offset = 7
+            value = json.dumps(
+                {
+                    "vehicle_id": "A",
+                    "vehicle_type": "car",
+                    "latitude": 19.0,
+                    "longitude": 72.0,
+                    "speed_kmh": 20,
+                    "zone_id": "zone-a",
+                    "event_time": "2026-11-28T00:00:00Z",
+                }
+            ).encode("utf-8")
+
+        with pytest.raises(RuntimeError, match="state update failed"):
+            consumer._handle_message(Msg())
+
+        assert commits == []
+        assert consumer.last_error() == "state update failed"
+        assert consumer.is_healthy() is False
+
+    def test_commit_failure_is_recorded_and_propagated(self):
+        class FakeConsumer:
+            def commit(self, offsets=None):
+                raise RuntimeError("broker commit rejected")
+
+        consumer = TelemetryConsumer(
+            make_settings(),
+            on_event=lambda event: None,
+            on_dead_letter=lambda *args: None,
+        )
+        consumer._consumer = FakeConsumer()
+
+        class Msg:
+            topic = "telemetry"
+            partition = 1
+            offset = 9
+            value = json.dumps(
+                {
+                    "vehicle_id": "A",
+                    "vehicle_type": "car",
+                    "latitude": 19.0,
+                    "longitude": 72.0,
+                    "speed_kmh": 20,
+                    "zone_id": "zone-a",
+                    "event_time": "2026-11-28T00:00:00Z",
+                }
+            ).encode("utf-8")
+
+        with pytest.raises(RuntimeError, match="broker commit rejected"):
+            consumer._handle_message(Msg())
+
+        assert consumer.last_error() == "broker commit rejected"
+        assert consumer.is_healthy() is False
 
     def test_dead_letter_builder(self):
         rec = build_dead_letter(source_topic="t", error="e", raw_payload="x")

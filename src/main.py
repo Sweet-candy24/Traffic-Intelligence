@@ -29,13 +29,25 @@ def _assert_port_available(host: str, port: int) -> None:
     the port. Checking first keeps startup ordering safe and gives the operator
     an actionable message.
     """
+    import errno
     import socket
 
     probe_host = "127.0.0.1" if host in ("0.0.0.0", "::", "") else host
     probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+    else:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 0)
     try:
         probe.bind((probe_host, port))
+        probe.close()
+
+        checker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            if checker.connect_ex((probe_host, port)) == 0:
+                raise OSError(errno.EADDRINUSE, "address already in use")
+        finally:
+            checker.close()
     except OSError as exc:
         logger.error(
             "HTTP port already in use - another backend instance is running",

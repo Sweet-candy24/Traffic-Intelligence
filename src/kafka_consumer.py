@@ -119,7 +119,7 @@ class TelemetryConsumer:
                     self._handle_message(message)
 
     def _handle_message(self, message) -> None:
-        """Process one record; commit its offset only on success."""
+        """Process one record; commit its offset only after processing succeeds."""
         partition = getattr(message, "partition", None)
         offset = getattr(message, "offset", None)
         raw = getattr(message, "value", None)
@@ -127,8 +127,6 @@ class TelemetryConsumer:
         try:
             payload = self._decode(raw)
             event = TelemetryEvent.model_validate(payload)
-            self._on_event(event)
-            self._commit(message)
         except Exception as exc:
             logger.warning(
                 "malformed record -> DLT",
@@ -149,6 +147,21 @@ class TelemetryConsumer:
                 )
             # Commit past the poison message so the consumer is not stuck.
             self._commit(message)
+            return
+
+        try:
+            self._on_event(event)
+        except Exception as exc:
+            with self._lock:
+                self._healthy = False
+                self._last_error = str(exc)
+            logger.error(
+                "telemetry processing failed; offset not committed",
+                extra={"extra_fields": {"partition": partition, "offset": offset, "error": str(exc)}},
+            )
+            raise
+
+        self._commit(message)
 
     @staticmethod
     def _decode(raw) -> dict:
@@ -177,17 +190,21 @@ class TelemetryConsumer:
     def _commit(self, message) -> None:
         if self._consumer is None:
             return
-        tp = None
         try:
-            from kafka.structs import TopicPartition
+            from kafka.structs import OffsetAndMetadata, TopicPartition
 
             tp = TopicPartition(message.topic, message.partition)
-            self._consumer.commit({tp: message.offset + 1})
+            offsets = {tp: OffsetAndMetadata(message.offset + 1, "")}
+            self._consumer.commit(offsets=offsets)
         except Exception as exc:
+            with self._lock:
+                self._healthy = False
+                self._last_error = str(exc)
             logger.error(
                 "offset commit failed",
                 extra={"extra_fields": {"error": str(exc)}},
             )
+            raise
 
     def stop(self) -> None:
         self._stop_event.set()
