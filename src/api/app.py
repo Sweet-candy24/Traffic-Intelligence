@@ -69,7 +69,7 @@ def create_app(pipeline: Optional[Pipeline] = None, settings: Optional[Settings]
     )
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:5173"],
+        allow_origins=["http://localhost:5173","https://traffic-intelligence.tanuyadav24007.workers.dev",],
         allow_methods=["GET", "OPTIONS"],
         allow_headers=["Content-Type", "Authorization"],
     )
