@@ -19,30 +19,40 @@ TrafficIQ does not fetch or verify a live traffic feed itself. **Live data is av
 - **Kafka resilience:** Manual offset commits after processing, dead-letter handling for malformed telemetry, and reconnect attempts with backoff.
 - **Synthetic traffic simulator:** Publish a configurable fleet of simulated vehicles to the same telemetry topic consumed by the backend.
 
+
 ## Architecture
 
 ```mermaid
 flowchart LR
-  Live["External producer<br/>(optional real telemetry)"] --> Input["Condense Kafka<br/>telemetry topic"]
-  Sim["Synthetic simulator<br/>(optional)"] --> Input
-  Input --> Consumer["Kafka consumer<br/>validate and normalize"]
-  Consumer --> State["In-memory rolling<br/>vehicle state"]
-  Consumer -. malformed records .-> DLT["Kafka dead-letter topic"]
-  State --> Metrics["Metrics and<br/>congestion engine"]
-  Metrics --> Alerts["Alert manager<br/>(in memory)"]
-  Metrics --> Predict["Trend predictor and<br/>forecast evaluator"]
-  Metrics --> Output["Kafka results topic"]
-  Metrics --> Bus["In-process event bus"]
-  Alerts --> Bus
-  Predict --> Bus
-  Bus --> API["FastAPI<br/>REST + WebSocket"]
-  API <--> UI["React dashboard"]
-  UI --> Geo["OpenStreetMap Nominatim<br/>place search"]
-  UI --> Route["OSRM<br/>route alternatives"]
-  UI --> Tiles["OpenStreetMap tiles"]
+    Live["External Producer<br/>Real Telemetry"] --> Input["Condense Kafka<br/>Input Topic"]
+    Sim["Synthetic Simulator"] --> Input
+
+    Input --> Consumer["Kafka Consumer<br/>Validate and Normalize"]
+
+    Consumer --> State["Vehicle State<br/>In Memory"]
+    Consumer -.->|Malformed Data| DLT["Dead-Letter Topic"]
+
+    State --> Metrics["Traffic Metrics<br/>and Congestion"]
+
+    Metrics --> Alerts["Alert Manager"]
+    Metrics --> Predict["Trend Predictor<br/>and Evaluator"]
+    Metrics --> Output["Kafka Results<br/>Topic"]
+    Metrics --> Bus["Event Bus"]
+
+    Alerts --> Bus
+    Predict --> Bus
+
+    Bus --> API["FastAPI<br/>REST and WebSocket"]
+    API <--> UI["React Dashboard"]
+
+    UI --> Geo["Nominatim<br/>Place Search"]
+    UI --> Route["OSRM<br/>Route Alternatives"]
+    UI --> Tiles["OpenStreetMap<br/>Map Tiles"]
 ```
 
-The backend keeps vehicle state, alerts, prediction history, and forecast evaluation in memory. Restarting it clears those values. The metrics endpoints and Analytics page represent current snapshots; the service does not provide a historical analytics store.
+The backend stores vehicle state, alerts, prediction history, and forecast evaluation in memory. These values are cleared when the backend restarts. The metrics endpoints and Analytics page display current snapshots rather than historical analytics.
+
+
 
 
 ## Real-Time Data Pipeline
@@ -50,19 +60,30 @@ The backend keeps vehicle state, alerts, prediction history, and forecast evalua
 TrafficIQ uses Condense Kafka for real-time vehicle telemetry ingestion and message distribution.
 
 ```mermaid
-flowchart LR
-    A["Synthetic Vehicle Simulator"] --> B["Condense Kafka<br/>Input Topic"]
+flowchart TD
+    A["Synthetic Vehicle Simulator"]
+    A --> B["Condense Kafka<br/>Input Topic"]
+
     B --> C["Kafka Consumer"]
-    C --> D["Validation & Normalization"]
-    D --> E["Vehicle State & Metrics Engine"]
-    E --> F["Alerts & Predictions"]
-    E --> G["Kafka Producer"]
-    G --> H["Results Topic"]
-    E --> I["Event Bus"]
-    F --> I
-    I --> J["FastAPI<br/>REST & WebSocket"]
-    J --> K["React Dashboard"]
+    C --> D["Validation and Normalization"]
+
+    D --> E["Vehicle State Store"]
+    E --> F["Traffic Metrics Engine"]
+
+    F --> G["Alert Manager"]
+    F --> H["Prediction Engine"]
+    F --> I["Kafka Producer"]
+
+    I --> J["Results Topic"]
+
+    F --> K["Event Bus"]
+    G --> K
+    H --> K
+
+    K --> L["FastAPI<br/>REST and WebSocket"]
+    L --> M["React Dashboard"]
 ```
+
 
 ### Pipeline Stages
 
